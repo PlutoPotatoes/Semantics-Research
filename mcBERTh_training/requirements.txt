@@ -7,3 +7,4 @@ google-auth==2.49.1
 nltk==3.9.3
 numpy
 pyarrow
+gcsfs==2024.6.1

@@ -14,6 +14,7 @@ import math
 
 import torch
 import sys
+import gcsfs
 
 #os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
 
@@ -83,9 +84,18 @@ else:
     print("ERROR: CUDA not available. Aborting training job.")
     sys.exit(1)
 
+# ── bucket check ─────────────────────────────────────────────────────────
+fs = gcsfs.GCSFileSystem()
+print("Checking access to GCS bucket...")
+if fs.exists("project3102-model-bucket/Training-Tests/"):
+    print("Access to GCS bucket confirmed.")
+    bucket_name = "project3102-model-bucket/Training-Tests/"
+else:
+    print("ERROR: Cannot access GCS bucket. Aborting training job.")
+    sys.exit(1)
 # ── Training ──────────────────────────────────────────────────────
 # Vertex AI sets AIP_MODEL_DIR automatically — use it as output dir
-print('Traning start:')
+print('Training start:')
 output_dir = os.environ.get("AIP_MODEL_DIR", f"Models/{experiment_name}")
 
 training_args = TrainingArguments(
@@ -152,7 +162,19 @@ credentials = service_account.Credentials.from_service_account_file(
     gcs_credentials)
 client = storage.Client(credentials=credentials)
 bucket = client.bucket("project3102-model-bucket")
+
+# ── Save model──────────────────────────────────────────────────────────
+gcs_model_prefix = f"Training-Tests/{experiment_name}/best"
+for filename in os.listdir(save_path):
+    local_file = os.path.join(save_path, filename)
+    blob = bucket.blob(f"{gcs_model_prefix}/{filename}")
+    blob.upload_from_filename(local_file)
+    print(f"Uploaded {filename} to gs://project3102-model-bucket/{gcs_model_prefix}/{filename}")
+
+print("Model upload to GCS")
+
+# ── Save parameters ──────────────────────────────────────────────────────────
 blob = bucket.blob(f"Training-Tests/{experiment_name}/parameters.json")
 blob.upload_from_string(json.dumps(params, indent=4),
                         content_type="application/json")
-print("Done. Parameters saved to GCS.")
+print("Parameters saved to GCS.")
