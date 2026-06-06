@@ -13,6 +13,7 @@ from google.oauth2 import service_account
 import math
 
 import torch
+import sys
 
 #os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
 
@@ -78,6 +79,9 @@ device = "cuda" if torch.cuda.is_available() else "cpu"
 print(f"Training on: {device.upper()}")
 if device == "cuda":
     print(f"GPU: {torch.cuda.get_device_name(0)}")
+else:
+    print("ERROR: CUDA not available. Aborting training job.")
+    sys.exit(1)
 
 # ── Training ──────────────────────────────────────────────────────
 # Vertex AI sets AIP_MODEL_DIR automatically — use it as output dir
