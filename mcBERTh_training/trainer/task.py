@@ -11,6 +11,9 @@ import math
 from google.cloud import storage
 from google.oauth2 import service_account
 import math
+
+import torch
+
 #os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
 
 # ── Hyperparameters ───────────────────────────────────────────────
@@ -70,6 +73,11 @@ model.resize_token_embeddings(len(tokenizer))
 data_collator = DataCollatorForLanguageModeling(
     tokenizer=tokenizer, mlm=True, mlm_probability=mlm_probability
 )
+# ── CUDA CHECK ─────────────────────────────────────────────────────────
+device = "cuda" if torch.cuda.is_available() else "cpu"
+print(f"Training on: {device.upper()}")
+if device == "cuda":
+    print(f"GPU: {torch.cuda.get_device_name(0)}")
 
 # ── Training ──────────────────────────────────────────────────────
 # Vertex AI sets AIP_MODEL_DIR automatically — use it as output dir
